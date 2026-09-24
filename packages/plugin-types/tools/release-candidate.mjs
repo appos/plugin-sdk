@@ -426,13 +426,14 @@ function freezeCandidate(flags) {
   const preStageTagMaps = registrySnapshot(registry, version, npmEnv);
   assertNextPatch(version, preStageTagMaps, candidateTag);
 
-  const archive = join(scratchRoot, "source.tar");
   const source = join(scratchRoot, "source");
   const staged = join(scratchRoot, "staged");
-  mkdirSync(source);
   mkdirSync(staged);
-  command("git", ["archive", "--format=tar", `--output=${archive}`, before.commit], { cwd: repoRoot });
-  command("tar", ["-xf", archive, "-C", source]);
+  command("git", ["clone", "--no-local", "--no-hardlinks", "--no-tags", repoRoot, source]);
+  command("git", ["checkout", "--detach", before.commit], { cwd: source });
+  if (output("git", ["status", "--porcelain=v1", "--untracked-files=all"], { cwd: source })) {
+    fail("disposable freeze checkout is dirty before build");
+  }
   command("npm", ["ci", "--ignore-scripts"], { cwd: source, inherit: true, env: npmEnv });
   command("npm", ["run", "build"], { cwd: source, inherit: true, env: npmEnv });
   command("npm", ["test"], { cwd: source, inherit: true, env: npmEnv });
@@ -500,6 +501,13 @@ function freezeCandidate(flags) {
   const tagsAfter = registrySnapshot(registry, version, npmEnv);
   if (JSON.stringify(tagsAfter) !== JSON.stringify(preStageTagMaps)) {
     fail("registry version or dist-tags changed during freeze; discard the candidate");
+  }
+  if (
+    output("git", ["rev-parse", "HEAD"], { cwd: source }) !== before.commit
+    || output("git", ["rev-parse", "HEAD^{tree}"], { cwd: source }) !== before.tree
+    || output("git", ["status", "--porcelain=v1", "--untracked-files=all"], { cwd: source }) !== ""
+  ) {
+    fail("disposable freeze checkout HEAD/tree/status changed during packing");
   }
   assertUnchanged(before);
 
