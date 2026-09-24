@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 
-import { inspectTarball } from "./release-candidate.mjs";
+import { inspectTarball, packPackageWithGitHead } from "./release-candidate.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../..");
@@ -19,6 +19,12 @@ function run(args, cwd = root) {
 
 function git(args) {
   const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim();
+}
+
+function gitIn(cwd, args) {
+  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   return result.stdout.trim();
 }
@@ -83,6 +89,52 @@ test("packed package identity includes the source commit binding", () => {
       () => inspectTarball(tarball, scratch, { commit: "b".repeat(40) }),
       /embedded gitHead mismatch/,
     );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("packing injects gitHead but restores the disposable checkout byte-for-byte", () => {
+  const scratch = mkdtempSync(join(tmpdir(), "appos-sdk-pack-restore-"));
+  try {
+    const source = join(scratch, "source");
+    const packageDir = join(source, "packages", "probe");
+    const staged = join(scratch, "staged");
+    mkdirSync(join(packageDir, "dist"), { recursive: true });
+    mkdirSync(staged);
+    const packageJsonPath = join(packageDir, "package.json");
+    writeFileSync(packageJsonPath, `${JSON.stringify({
+      name: "@appos.space/probe",
+      version: "3.0.3",
+      files: ["dist"],
+    }, null, 2)}\n`);
+    writeFileSync(join(packageDir, "dist", "index.d.ts"), "export type Probe = true;\n");
+    gitIn(source, ["init"]);
+    gitIn(source, ["config", "user.name", "Release Test"]);
+    gitIn(source, ["config", "user.email", "release-test@appos.space"]);
+    gitIn(source, ["add", "."]);
+    gitIn(source, ["commit", "-m", "fixture"]);
+    const commit = gitIn(source, ["rev-parse", "HEAD"]);
+    const original = readFileSync(packageJsonPath);
+
+    const record = packPackageWithGitHead({
+      name: "@appos.space/probe",
+      version: "3.0.3",
+      commit,
+      packageDir,
+      staged,
+      source,
+      scratch,
+    });
+
+    assert.deepEqual(readFileSync(packageJsonPath), original);
+    assert.equal(gitIn(source, ["status", "--porcelain=v1", "--untracked-files=all"]), "");
+    const packed = inspectTarball(join(staged, record.tarball), scratch, {
+      name: "@appos.space/probe",
+      version: "3.0.3",
+      commit,
+    });
+    assert.equal(packed.packageJson.gitHead, commit);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

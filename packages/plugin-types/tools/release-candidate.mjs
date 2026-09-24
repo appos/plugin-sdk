@@ -261,6 +261,49 @@ function assertRemoteAncestor(commit) {
   return remote;
 }
 
+export function packPackageWithGitHead({
+  name,
+  version,
+  commit,
+  packageDir,
+  staged,
+  source,
+  scratch,
+  env = {},
+}) {
+  const packageJsonPath = join(packageDir, "package.json");
+  const originalPackageJson = readFileSync(packageJsonPath, "utf8");
+  try {
+    const packageJson = JSON.parse(originalPackageJson);
+    packageJson.gitHead = commit;
+    writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`);
+    const existingTarballs = new Set(readdirSync(staged));
+    command("npm", ["pack", packageDir, "--pack-destination", staged, "--ignore-scripts"], {
+      cwd: source,
+      inherit: true,
+      env,
+    });
+    const created = readdirSync(staged).filter((item) => item.endsWith(".tgz") && !existingTarballs.has(item));
+    if (created.length !== 1) fail(`npm pack did not create exactly one tarball for ${name}`);
+    const tarball = join(staged, created[0]);
+    const packed = inspectTarball(tarball, scratch, { name, version, commit });
+    return {
+      name,
+      version,
+      expectedGitHead: commit,
+      tarball: created[0],
+      sha256: sha256File(tarball),
+      integrity: sha512SRI(tarball),
+      packageJsonSHA256: packed.packageJsonSHA256,
+      packedContentSHA256: packed.packedContentSHA256,
+      inventory: packed.inventory,
+      declarations: packed.declarations,
+    };
+  } finally {
+    writeFileSync(packageJsonPath, originalPackageJson);
+  }
+}
+
 function walkFiles(root, current = root) {
   const found = [];
   for (const entry of readdirSync(current, { withFileTypes: true })) {
@@ -443,32 +486,16 @@ function freezeCandidate(flags) {
   const packages = {};
   for (const name of PACKAGE_ORDER) {
     const packageDir = join(source, PACKAGE_DIRS[name]);
-    const packageJsonPath = join(packageDir, "package.json");
-    const packageJson = json(packageJsonPath);
-    packageJson.gitHead = before.commit;
-    writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`);
-    const existingTarballs = new Set(readdirSync(staged));
-    command("npm", ["pack", packageDir, "--pack-destination", staged, "--ignore-scripts"], {
-      cwd: source,
-      inherit: true,
-      env: npmEnv,
-    });
-    const created = readdirSync(staged).filter((item) => item.endsWith(".tgz") && !existingTarballs.has(item));
-    if (created.length !== 1) fail(`npm pack did not create exactly one tarball for ${name}`);
-    const tarball = join(staged, created[0]);
-    const packed = inspectTarball(tarball, scratchRoot, { name, version, commit: before.commit });
-    packages[name] = {
+    packages[name] = packPackageWithGitHead({
       name,
       version,
-      expectedGitHead: before.commit,
-      tarball: created[0],
-      sha256: sha256File(tarball),
-      integrity: sha512SRI(tarball),
-      packageJsonSHA256: packed.packageJsonSHA256,
-      packedContentSHA256: packed.packedContentSHA256,
-      inventory: packed.inventory,
-      declarations: packed.declarations,
-    };
+      commit: before.commit,
+      packageDir,
+      staged,
+      source,
+      scratch: scratchRoot,
+      env: npmEnv,
+    });
   }
 
   const expectedPostStageTagMaps = {};
