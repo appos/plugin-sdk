@@ -96,17 +96,29 @@ The handler returns `FileRowAnnotationResult` synchronously. It accepts the
 no-value states (`undefined`, `null`, `false`, `""`), registration defaults
 (`true`), badge text (`string` or `number`), or
 `{ icon?, badge?, color?, tooltip? }`. Promises and custom thenables are not
-supported. Runtime normalization ignores unknown object keys; TypeScript keeps
-its normal structural/excess-property behavior, so aliased values may carry
-extra keys while directly annotated and `satisfies` literals are checked.
+supported. Runtime normalization rejects callable `then` values and ignores
+other unknown object keys. The type reserves the entire `then` key so aliased
+callable thenables cannot pass structural checking; as a deliberate static
+tradeoff, it also rejects an object whose `then` property is non-callable.
+Other aliased values may carry extra keys, while directly annotated and
+`satisfies` literals receive TypeScript's ordinary excess-property checks.
+
+Object fields are capped at 128 characters for `icon`, 16 for `badge`, 32 for
+`color`, and 256 for `tooltip`. Named colors are `red`, `orange`, `yellow`,
+`green`, `mint`, `teal`, `cyan`, `blue`, `indigo`, `purple`, `pink`, `brown`,
+`gray`, and `accent`; unknown names use the secondary tint. At most three
+annotations render on a file row before the host displays an overflow count.
 
 The host caches results for about 30 seconds. Re-registering the same id
 replaces the handler and clears its cache. Limits are 10 registrations per
 plugin and 64 globally. Queue admission has a 30-second clock and handler
 execution has a 5-second clock; an admission timeout counts only when the
-queue has stopped making recent admission progress. Three consecutive
-strike-worthy timeouts remove all annotations for the plugin, and that latch
-clears only when the plugin runtime reloads.
+queue has stopped making recent admission progress. Strikes are tracked per
+registration. Only a completed or temporarily unavailable evaluation of that
+same registration resets its count; absorbed queue backlog does neither. A
+third consecutive qualifying timeout on one registration removes all
+annotations for the plugin and latches the breaker until that plugin runtime
+reloads.
 
 ## What's included
 

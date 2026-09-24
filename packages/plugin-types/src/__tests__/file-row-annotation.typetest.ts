@@ -82,6 +82,18 @@ ui.registerFileRowAnnotation("thenable", {
   handler: () => promiseLike,
 });
 
+const hybridThenable = { badge: "M", then(_resolve: (value: unknown) => void) {} };
+ui.registerFileRowAnnotation("hybrid-thenable", {
+  // @ts-expect-error annotation-shaped callable thenables are unsupported
+  handler: () => hybridThenable,
+});
+
+const nonCallableThen = { badge: "M", then: "metadata" };
+ui.registerFileRowAnnotation("reserved-then-key", {
+  // @ts-expect-error the static contract reserves `then`, even when non-callable
+  handler: () => nonCallableThen,
+});
+
 ui.registerFileRowAnnotation("wrong-fields", {
   // @ts-expect-error annotation object fields have string values
   handler: () => ({ badge: 1, tooltip: false }),

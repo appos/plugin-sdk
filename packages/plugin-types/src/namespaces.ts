@@ -319,8 +319,11 @@ export interface ToolbarItemOptions {
  * keys, while directly annotated or `satisfies` object literals receive the
  * usual excess-property check.
  *
- * Promises and thenables are intentionally excluded. The v1 host treats
- * either as no annotation and logs the contract violation.
+ * Promises and thenables are intentionally excluded. The v1 host treats a
+ * callable `then` as no annotation and logs the contract violation. The type
+ * reserves the entire `then` key so an aliased object cannot hide a callable
+ * thenable from structural checking; this also rejects the unusual runtime-
+ * valid case where `then` exists but is not callable.
  */
 export type FileRowAnnotationResult =
   | boolean
@@ -333,6 +336,7 @@ export type FileRowAnnotationResult =
       badge?: string;
       color?: string;
       tooltip?: string;
+      then?: never;
     };
 
 /**
@@ -343,10 +347,17 @@ export type FileRowAnnotationResult =
  * plugin (64 globally). Results are cached per file for about 30 seconds;
  * re-registering the same id resets that registration and its cached values.
  *
+ * Object fields are capped at 128 characters for `icon`, 16 for `badge`, 32
+ * for `color`, and 256 for `tooltip`; at most three annotations render on one
+ * file row before the host shows overflow.
+ *
  * Admission to the plugin queue has a 30-second clock. Once admitted, handler
  * execution has a 5-second clock. Admission expiry strikes only when the queue
- * has made no recent admission progress; three consecutive strike-worthy
- * timeouts remove every annotation for the plugin until its runtime reloads.
+ * has made no recent admission progress. Strikes are tracked per registration;
+ * only a completed or temporarily unavailable evaluation of that same
+ * registration resets its count. A third consecutive qualifying timeout on
+ * one registration removes every annotation for the plugin and latches the
+ * breaker until its runtime reloads.
  */
 export interface FileRowAnnotationOptions {
   /** Display title for the annotation. */

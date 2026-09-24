@@ -8,13 +8,14 @@
  * publish-candidate and promote-candidate commands call npm mutators.
  */
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   chmodSync,
   cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  lstatSync,
   readFileSync,
   readdirSync,
   realpathSync,
@@ -148,12 +149,74 @@ function absoluteInput(value, label) {
   return resolve(value);
 }
 
-function absoluteOutside(path, label, root = repoRoot) {
+function canonicalProspectivePath(path, label) {
+  const missing = [];
+  let cursor = resolve(path);
+  while (true) {
+    let entry;
+    try {
+      entry = lstatSync(cursor);
+    } catch (error) {
+      if (error?.code !== "ENOENT") fail(`${label} cannot be inspected: ${cursor}: ${error.message}`);
+    }
+    if (entry) {
+      let existing;
+      try {
+        existing = realpathSync(cursor);
+      } catch (error) {
+        fail(`${label} contains an unresolvable path component: ${cursor}: ${error.message}`);
+      }
+      return resolve(existing, ...missing);
+    }
+    const parent = dirname(cursor);
+    if (parent === cursor) fail(`${label} has no resolvable ancestor: ${path}`);
+    missing.unshift(basename(cursor));
+    cursor = parent;
+  }
+}
+
+function containsPath(root, candidate) {
+  const rel = relative(root, candidate);
+  return rel === "" || (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`));
+}
+
+function protectedGitRoots(gitRoot) {
+  const anchor = realpathSync(gitRoot);
+  const top = canonicalProspectivePath(
+    output("git", ["rev-parse", "--show-toplevel"], { cwd: anchor }),
+    "source checkout",
+  );
+  const commonRaw = output("git", ["rev-parse", "--git-common-dir"], { cwd: anchor });
+  const common = canonicalProspectivePath(
+    isAbsolute(commonRaw) ? commonRaw : resolve(anchor, commonRaw),
+    "Git common directory",
+  );
+  const worktrees = command("git", ["worktree", "list", "--porcelain", "-z"], { cwd: anchor }).stdout
+    .split("\0")
+    .filter((line) => line.startsWith("worktree "))
+    .map((line) => canonicalProspectivePath(line.slice("worktree ".length), "registered worktree"));
+  const roots = [
+    { path: common, kind: "Git common directory", priority: 3 },
+    { path: top, kind: "source checkout", priority: 2 },
+    ...worktrees.map((path) => ({
+      path,
+      kind: path === top ? "source checkout" : "registered worktree",
+      priority: path === top ? 2 : 1,
+    })),
+  ];
+  const unique = [];
+  for (const entry of roots.sort((a, b) => b.path.length - a.path.length || b.priority - a.priority)) {
+    if (!unique.some(({ path }) => path === entry.path)) unique.push(entry);
+  }
+  return unique;
+}
+
+export function absoluteOutside(path, label, gitRoot = repoRoot) {
   if (!isAbsolute(path)) fail(`${label} must be absolute: ${path}`);
-  const normalized = resolve(path);
-  const rel = relative(realpathSync(root), normalized);
-  if (rel === "" || (!rel.startsWith(`..${sep}`) && rel !== "..")) {
-    fail(`${label} must be outside the source checkout: ${normalized}`);
+  const normalized = canonicalProspectivePath(path, label);
+  const protectedRoot = protectedGitRoots(gitRoot).find(({ path: root }) => containsPath(root, normalized));
+  if (protectedRoot) {
+    fail(`${label} must be outside every ${protectedRoot.kind}: ${normalized}`);
   }
   return normalized;
 }
@@ -209,6 +272,24 @@ function npmView(spec, field, registry, { absentOK = false, env = {} } = {}) {
 function normalizeTagMap(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+function exactTagMap(actual, expected) {
+  return JSON.stringify(normalizeTagMap(actual)) === JSON.stringify(normalizeTagMap(expected));
+}
+
+export function classifyPromotionTagMap(manifest, name, actual) {
+  const normalized = normalizeTagMap(actual);
+  if (exactTagMap(normalized, manifest.expectedPostStageTagMaps[name])) return "staged";
+  if (exactTagMap(normalized, manifest.expectedFinalTagMaps[name])) return "promoted";
+  fail(`pre-promotion tag map conflicts with the reviewed candidate for ${name}`);
+}
+
+export function classifyPromotionTagMaps(manifest, maps) {
+  return Object.fromEntries(manifest.packageOrder.map((name) => [
+    name,
+    classifyPromotionTagMap(manifest, name, maps[name]),
+  ]));
 }
 
 function registrySnapshot(registry, version, env = {}) {
@@ -271,37 +352,44 @@ export function packPackageWithGitHead({
   scratch,
   env = {},
 }) {
-  const packageJsonPath = join(packageDir, "package.json");
-  const originalPackageJson = readFileSync(packageJsonPath, "utf8");
-  try {
-    const packageJson = JSON.parse(originalPackageJson);
-    packageJson.gitHead = commit;
-    writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`);
-    const existingTarballs = new Set(readdirSync(staged));
-    command("npm", ["pack", packageDir, "--pack-destination", staged, "--ignore-scripts"], {
-      cwd: source,
-      inherit: true,
-      env,
-    });
-    const created = readdirSync(staged).filter((item) => item.endsWith(".tgz") && !existingTarballs.has(item));
-    if (created.length !== 1) fail(`npm pack did not create exactly one tarball for ${name}`);
-    const tarball = join(staged, created[0]);
-    const packed = inspectTarball(tarball, scratch, { name, version, commit });
-    return {
-      name,
-      version,
-      expectedGitHead: commit,
-      tarball: created[0],
-      sha256: sha256File(tarball),
-      integrity: sha512SRI(tarball),
-      packageJsonSHA256: packed.packageJsonSHA256,
-      packedContentSHA256: packed.packedContentSHA256,
-      inventory: packed.inventory,
-      declarations: packed.declarations,
-    };
-  } finally {
-    writeFileSync(packageJsonPath, originalPackageJson);
+  const sourcePackageJson = readFileSync(join(packageDir, "package.json"));
+  const packRoot = join(scratch, "pack-roots", name.replace("@appos.space/", ""));
+  if (existsSync(packRoot)) fail(`external package staging root already exists: ${packRoot}`);
+  mkdirSync(dirname(packRoot), { recursive: true });
+  cpSync(packageDir, packRoot, { recursive: true });
+  const stagedPackageJsonPath = join(packRoot, "package.json");
+  const packageJson = json(stagedPackageJsonPath);
+  packageJson.gitHead = commit;
+  chmodSync(stagedPackageJsonPath, 0o644);
+  writeFileSync(stagedPackageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`);
+  if (!readFileSync(join(packageDir, "package.json")).equals(sourcePackageJson)) {
+    fail(`source package.json changed while staging ${name}`);
   }
+  const existingTarballs = new Set(readdirSync(staged));
+  command("npm", ["pack", packRoot, "--pack-destination", staged, "--ignore-scripts"], {
+    cwd: source,
+    inherit: true,
+    env,
+  });
+  const created = readdirSync(staged).filter((item) => item.endsWith(".tgz") && !existingTarballs.has(item));
+  if (created.length !== 1) fail(`npm pack did not create exactly one tarball for ${name}`);
+  const tarball = join(staged, created[0]);
+  const packed = inspectTarball(tarball, scratch, { name, version, commit });
+  if (!readFileSync(join(packageDir, "package.json")).equals(sourcePackageJson)) {
+    fail(`source package.json changed while packing ${name}`);
+  }
+  return {
+    name,
+    version,
+    expectedGitHead: commit,
+    tarball: created[0],
+    sha256: sha256File(tarball),
+    integrity: sha512SRI(tarball),
+    packageJsonSHA256: packed.packageJsonSHA256,
+    packedContentSHA256: packed.packedContentSHA256,
+    inventory: packed.inventory,
+    declarations: packed.declarations,
+  };
 }
 
 function walkFiles(root, current = root) {
@@ -789,11 +877,45 @@ function verifyPublishedRecord(manifest, name, registry, recoveryRoot) {
   return true;
 }
 
-function writeReceipt(receiptsRoot, kind, payload) {
-  if (!isAbsolute(receiptsRoot)) fail("receipt root must be absolute");
-  const root = absoluteOutside(receiptsRoot, "receipt root", process.cwd());
-  mkdirSync(root, { recursive: true });
-  const path = join(root, `${kind}-${new Date().toISOString().replaceAll(":", "-")}-${process.pid}.json`);
+export function prepareReceiptSession(
+  receiptsRoot,
+  payload,
+  { gitRoot = repoRoot, sessionID = `${Date.now()}-${process.pid}-${randomUUID()}` } = {},
+) {
+  if (!/^[A-Za-z0-9._-]+$/.test(payload.phase ?? "")) fail(`receipt phase is unsafe: ${payload.phase}`);
+  if (!/^[A-Za-z0-9._-]+$/.test(sessionID)) fail(`receipt session id is unsafe: ${sessionID}`);
+  let root = absoluteOutside(receiptsRoot, "receipt root", gitRoot);
+  try {
+    mkdirSync(root, { recursive: true });
+  } catch (error) {
+    fail(`receipt root is not writable: ${root}: ${error.message}`);
+  }
+  root = absoluteOutside(root, "receipt root", gitRoot);
+  const session = join(root, `${payload.phase}-${sessionID}`);
+  try {
+    mkdirSync(session);
+  } catch (error) {
+    if (error?.code === "EEXIST") fail(`receipt session collision: ${session}`);
+    fail(`receipt root is not writable: ${root}: ${error.message}`);
+  }
+  const preflight = join(session, "preflight.json");
+  try {
+    writeJson(preflight, { schema: 1, ...payload });
+    chmodSync(preflight, 0o444);
+  } catch (error) {
+    fail(`receipt root is not writable: ${session}: ${error.message}`);
+  }
+  return {
+    root: session,
+    write(kind, body) {
+      return writeReceipt(session, kind, body);
+    },
+  };
+}
+
+function writeReceipt(receiptSession, kind, payload) {
+  if (!/^[A-Za-z0-9._-]+$/.test(kind)) fail(`receipt kind is unsafe: ${kind}`);
+  const path = join(receiptSession, `${kind}.json`);
   writeJson(path, payload);
   chmodSync(path, 0o444);
   return path;
@@ -829,6 +951,12 @@ function publishCandidate(flags) {
   const { manifest, digest } = verifyCandidate(manifestPath, recoveryRoot, expectedDigest);
   assertRecoveryProvenance(manifest, digest, recoveryRoot);
   const cwd = assertPublicationCwd(manifest);
+  const receiptSession = prepareReceiptSession(receipts, {
+    phase: "publish",
+    manifestSHA256: digest,
+    commit: manifest.commit,
+    registry,
+  }, { gitRoot: cwd });
   const initial = classifyStageState(manifest, registry, recoveryRoot);
   if (!initial.some(({ exists }) => exists)) {
     const currentMain = canonicalRemoteHead(manifest.originURL);
@@ -866,7 +994,7 @@ function publishCandidate(flags) {
     }
     observed.push({ name, existed: exists, tagsBefore, tagsAfter });
     if (!publicationReceiptWritten) {
-      writeReceipt(receipts, "publication-started", {
+      receiptSession.write("publication-started", {
         schema: 1,
         manifestSHA256: digest,
         commit: manifest.commit,
@@ -875,7 +1003,7 @@ function publishCandidate(flags) {
       });
       publicationReceiptWritten = true;
     }
-    writeReceipt(receipts, `package-${name.replace("@appos.space/", "")}`, {
+    receiptSession.write(`package-${name.replace("@appos.space/", "")}`, {
       schema: 1,
       manifestSHA256: digest,
       commit: manifest.commit,
@@ -886,7 +1014,7 @@ function publishCandidate(flags) {
       integrity: manifest.packages[name].integrity,
     });
   }
-  const receipt = writeReceipt(receipts, "post-stage", {
+  const receipt = receiptSession.write("post-stage", {
     schema: 1,
     manifestSHA256: digest,
     commit: manifest.commit,
@@ -906,39 +1034,42 @@ function promoteCandidate(flags) {
   const { manifest, digest } = verifyCandidate(manifestPath, recoveryRoot, expectedDigest);
   assertRecoveryProvenance(manifest, digest, recoveryRoot);
   const cwd = assertPublicationCwd(manifest);
+  const receiptSession = prepareReceiptSession(receipts, {
+    phase: "promote",
+    manifestSHA256: digest,
+    commit: manifest.commit,
+    registry,
+  }, { gitRoot: cwd });
   const versionRef = `refs/tags/v${manifest.version}`;
   const remoteTagLines = output("git", ["ls-remote", manifest.originURL, versionRef, `${versionRef}^{}`], { cwd })
     .split("\n").filter(Boolean).map((line) => line.split(/\s+/));
   const peeled = remoteTagLines.find(([, ref]) => ref === `${versionRef}^{}`)?.[0]
     ?? remoteTagLines.find(([, ref]) => ref === versionRef)?.[0];
   if (peeled !== manifest.commit) fail(`canonical v${manifest.version} does not point to manifest.commit`);
+  const preflightMaps = {};
   for (const name of manifest.packageOrder) {
     if (!verifyPublishedRecord(manifest, name, registry, recoveryRoot)) fail(`cannot promote absent package ${name}`);
-    const tags = normalizeTagMap(npmView(name, "dist-tags", registry));
-    if (JSON.stringify(tags) !== JSON.stringify(manifest.expectedPostStageTagMaps[name])) {
-      fail(`pre-promotion tag map is not exact for ${name}`);
-    }
+    preflightMaps[name] = normalizeTagMap(npmView(name, "dist-tags", registry));
   }
+  classifyPromotionTagMaps(manifest, preflightMaps);
   const observed = [];
   for (const name of manifest.packageOrder) {
     const before = normalizeTagMap(npmView(name, "dist-tags", registry));
-    const expectedPrior = manifest.preStageTagMaps[name].latest;
-    if (before.latest === manifest.version) {
+    const state = classifyPromotionTagMap(manifest, name, before);
+    if (state === "promoted") {
       // Resumable skip.
-    } else if (before.latest === expectedPrior) {
+    } else {
       reconcileMutation(
         () => command("npm", ["dist-tag", "add", `${name}@${manifest.version}`, "latest", ...npmArgs(registry)], { cwd, inherit: true, timeout: 120_000 }),
         () => normalizeTagMap(npmView(name, "dist-tags", registry)).latest === manifest.version,
         `latest promotion for ${name}@${manifest.version}`,
       );
-    } else {
-      fail(`latest conflict for ${name}: ${before.latest ?? "(absent)"}`);
     }
     const after = normalizeTagMap(npmView(name, "dist-tags", registry));
     if (JSON.stringify(after) !== JSON.stringify(manifest.expectedFinalTagMaps[name])) fail(`final tag map mismatch for ${name}`);
     observed.push({ name, before, after });
   }
-  const receipt = writeReceipt(receipts, "final", { schema: 1, manifestSHA256: digest, commit: manifest.commit, registry, observed });
+  const receipt = receiptSession.write("final", { schema: 1, manifestSHA256: digest, commit: manifest.commit, registry, observed });
   process.stdout.write(`${JSON.stringify({ ok: true, phase: "final", receipt, manifestSHA256: digest })}\n`);
 }
 
