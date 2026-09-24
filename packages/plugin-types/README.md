@@ -85,6 +85,29 @@ Notes:
   mutable accessors, unguarded construction) can type-check against the
   narrower JSC runtime. The DOM-free `lib` is the only reliable isolation.
 
+## File-row annotations
+
+`ctx.ui.registerFileRowAnnotation()` is an app-scoped, broad-read surface: a
+manifest must declare both `ui.sidebar` and `filesystem.readAll` because the
+handler receives full descriptors for visible files across every pane and
+window. `filesystem.read` alone is intentionally insufficient.
+
+The handler returns `FileRowAnnotationResult` synchronously. It accepts the
+no-value states (`undefined`, `null`, `false`, `""`), registration defaults
+(`true`), badge text (`string` or `number`), or
+`{ icon?, badge?, color?, tooltip? }`. Promises and custom thenables are not
+supported. Runtime normalization ignores unknown object keys; TypeScript keeps
+its normal structural/excess-property behavior, so aliased values may carry
+extra keys while directly annotated and `satisfies` literals are checked.
+
+The host caches results for about 30 seconds. Re-registering the same id
+replaces the handler and clears its cache. Limits are 10 registrations per
+plugin and 64 globally. Queue admission has a 30-second clock and handler
+execution has a 5-second clock; an admission timeout counts only when the
+queue has stopped making recent admission progress. Three consecutive
+strike-worthy timeouts remove all annotations for the plugin, and that latch
+clears only when the plugin runtime reloads.
+
 ## What's included
 
 - **Core** — `PluginContext`, `PluginManifest`, activation lifecycle

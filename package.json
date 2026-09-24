@@ -10,9 +10,7 @@
     "lint": "tsc --noEmit --project tsconfig.json",
     "sync-types": "node scripts/sync-types.mjs",
     "validate-schema": "node scripts/validate-schema.mjs",
-    "publish:all": "npm run build && npm publish --workspaces --access public",
-    "publish:dry": "npm run build && npm publish --workspaces --access public --dry-run",
-    "version:bump": "npm version --workspaces --include-workspace-root"
+    "release:help": "./release.sh help"
   },
   "devDependencies": {
     "ajv": "^8.18.0",
@@ -22,5 +20,5 @@
   "engines": {
     "node": ">=18"
   },
-  "version": "3.0.2"
+  "version": "3.0.3"
 }

@@ -1,6 +1,6 @@
 {
   "name": "@appos.space/plugin-utils",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "description": "Common utility functions for AppOS plugins",
   "type": "module",
   "main": "dist/index.js",
@@ -21,7 +21,7 @@
   "scripts": {
     "build": "tsc --project tsconfig.json",
     "test": "tsc --project tsconfig.test.json && node --test test-dist/__tests__/*.test.js",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "node -e \"throw new Error('Direct publish is disabled; publish an escrow-recovered tarball through release.sh publish-candidate')\""
   },
   "repository": {
     "type": "git",

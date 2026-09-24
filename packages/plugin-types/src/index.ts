@@ -1,7 +1,7 @@
 /**
  * @appos.space/plugin-types — Type definitions for the AppOS Plugin API
  *
- * Version: 3.0.1
+ * Version: 3.0.3
  *
  * Usage (module imports; the ONE exception is the opt-in globals subpath
  * `@appos.space/plugin-types/globals`, which declares the host-injected

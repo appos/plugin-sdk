@@ -307,15 +307,54 @@ export interface ToolbarItemOptions {
 }
 
 /**
+ * The synchronous value returned by a file-row annotation handler.
+ *
+ * `undefined`, `null`, `false`, and the empty string suppress an annotation.
+ * `true` uses the registration defaults. Strings and numbers become badge
+ * text (the host truncates it to 16 characters). Object results can override
+ * the icon and supply a badge, named tint, and tooltip.
+ *
+ * The host ignores unknown object keys at runtime. TypeScript applies its
+ * normal structural typing rules: values held in variables may carry extra
+ * keys, while directly annotated or `satisfies` object literals receive the
+ * usual excess-property check.
+ *
+ * Promises and thenables are intentionally excluded. The v1 host treats
+ * either as no annotation and logs the contract violation.
+ */
+export type FileRowAnnotationResult =
+  | boolean
+  | string
+  | number
+  | null
+  | undefined
+  | {
+      icon?: string;
+      badge?: string;
+      color?: string;
+      tooltip?: string;
+    };
+
+/**
  * Options for file row annotation registration.
+ *
+ * Registration requires both `ui.sidebar` and `filesystem.readAll`, and is
+ * available only to app-scoped plugins. The host allows 10 registrations per
+ * plugin (64 globally). Results are cached per file for about 30 seconds;
+ * re-registering the same id resets that registration and its cached values.
+ *
+ * Admission to the plugin queue has a 30-second clock. Once admitted, handler
+ * execution has a 5-second clock. Admission expiry strikes only when the queue
+ * has made no recent admission progress; three consecutive strike-worthy
+ * timeouts remove every annotation for the plugin until its runtime reloads.
  */
 export interface FileRowAnnotationOptions {
   /** Display title for the annotation. */
   title?: string;
   /** SF Symbol name for the annotation icon. */
   icon?: SFSymbolName;
-  /** Handler function invoked to determine annotation state for a file. */
-  handler: (fileDescriptor: PluginFileDescriptor) => unknown;
+  /** Handler invoked synchronously to determine annotation state for a file. */
+  handler: (fileDescriptor: PluginFileDescriptor) => FileRowAnnotationResult;
 }
 
 /**
@@ -394,7 +433,12 @@ export interface UIAPI {
   registerContextMenuItem(id: string, options: ContextMenuItemOptions): string;
   /** Registers a toolbar item. */
   registerToolbarItem(id: string, options: ToolbarItemOptions): string;
-  /** Registers a file row annotation provider. */
+  /**
+   * Registers an app-scoped file row annotation provider.
+   * Requires `ui.sidebar` and broad-read `filesystem.readAll` because visible
+   * files may come from every pane and window. Re-register the same id to
+   * replace its handler and invalidate cached values immediately.
+   */
   registerFileRowAnnotation(id: string, options: FileRowAnnotationOptions): string;
   /** Registers a profile contribution. Returns a SlotToken id for `unregister`. */
   registerProfile(options: unknown): string;
