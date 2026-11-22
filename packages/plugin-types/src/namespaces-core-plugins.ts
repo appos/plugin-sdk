@@ -475,6 +475,9 @@ export interface VaultAPI {
   revoke(refId: string): Promise<true>;
 }
 
+/** Alias matching the host monolith's namespace name. */
+export type VaultNamespace = VaultAPI;
+
 // ============================================================================
 // ============================================================================
 
