@@ -2,7 +2,7 @@
  * All valid permission scopes.
  *
  * Regenerated from the host's `PermissionScope.allKnown` set in
- * `Sources/TwoPanez/Services/Plugins/PluginManifest.swift` (135 canonical
+ * `Sources/TwoPanez/Services/Plugins/PluginManifest.swift` (137 canonical
  * scopes as of waves fn-70 .. fn-101 + fn-118), plus the dynamic
  * `oauth.<provider>` family and a small set of legacy aliases kept for
  * backward compatibility.
@@ -114,10 +114,12 @@ export type CanonicalPermissionScope =
   | "context.compose"
   // Entity / Field Registry — fn-93
   | "entities.type.register"
+  | "entities.types.contribute"
   | "entities.read"
   | "entities.write"
   | "entities.field.attach.own"
   | "entities.field.attach.shared"
+  | "entities.field.read"
   | "entities.computedField.provide"
   // Execution / Approval Ledger — fn-94
   | "ledger.read.own"

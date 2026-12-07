@@ -56,7 +56,7 @@ contribution surfaces exist, grouped here by family:
 | `scheduler` | `scheduler.trigger.register`, `scheduler.condition.register`, `scheduler.action.register` |
 | `resources` | `resources.provider.register` |
 | `tokens` | `tokens.provider.register` |
-| `entities` | `entities.type.register`, `entities.computedField.provide` |
+| `entities` | `entities.type.register`, `entities.types.contribute`, `entities.computedField.provide` |
 | `views` | `views.register`, `views.layoutRenderer.register` |
 | `surfaces` | `surfaces.contribute.sidebar.top`, `surfaces.contribute.sidebar.bottom`, `surfaces.contribute.pane.dashboard`, `surfaces.contribute.status.left` |
 | `sidecars` | `sidecars.definition.register` |

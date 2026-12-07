@@ -1,0 +1,298 @@
+- generic [active] [ref=e1]:
+  - link "Skip to content" [ref=e2] [cursor=pointer]:
+    - /url: "#_top"
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - generic [ref=e5]:
+        - link "AppOS Plugin SDK" [ref=e7] [cursor=pointer]:
+          - /url: /
+        - button "Search" [ref=e11] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e14]: Search
+          - generic [ref=e15]:
+            - generic [ref=e16]: ⌘
+            - generic [ref=e17]: K
+        - generic [ref=e18]:
+          - link "GitHub" [ref=e20] [cursor=pointer]:
+            - /url: https://github.com/appos/plugin-sdk
+          - generic [ref=e25]:
+            - generic [ref=e26]: Select theme
+            - combobox "Select theme" [ref=e27] [cursor=pointer]:
+              - option "Dark"
+              - option "Light"
+              - option "Auto" [selected]
+    - navigation "Main":
+      - list [ref=e31]:
+        - listitem [ref=e32]:
+          - group [ref=e33]:
+            - generic "Getting Started" [ref=e34] [cursor=pointer]
+            - list [ref=e38]:
+              - listitem [ref=e39]:
+                - link "Installation" [ref=e40] [cursor=pointer]:
+                  - /url: /getting-started/installation/
+              - listitem [ref=e41]:
+                - link "Your first plugin" [ref=e42] [cursor=pointer]:
+                  - /url: /getting-started/first-plugin/
+              - listitem [ref=e43]:
+                - link "SDK packages" [ref=e44] [cursor=pointer]:
+                  - /url: /getting-started/packages/
+              - listitem [ref=e45]:
+                - link "Alpha host compatibility" [ref=e46] [cursor=pointer]:
+                  - /url: /getting-started/alpha-compatibility/
+        - listitem [ref=e47]:
+          - group [ref=e48]:
+            - generic "API Reference" [ref=e49] [cursor=pointer]
+            - list [ref=e53]:
+              - listitem [ref=e54]:
+                - link "API namespaces" [ref=e55] [cursor=pointer]:
+                  - /url: /reference/namespaces/
+              - listitem [ref=e56]:
+                - group [ref=e57]:
+                  - generic "plugin-types" [ref=e58] [cursor=pointer]
+              - listitem [ref=e62]:
+                - group [ref=e63]:
+                  - generic "view-builders" [ref=e64] [cursor=pointer]
+              - listitem [ref=e68]:
+                - group [ref=e69]:
+                  - generic "plugin-utils" [ref=e70] [cursor=pointer]
+        - listitem [ref=e74]:
+          - group [ref=e75]:
+            - generic "Manifest & Permissions" [ref=e76] [cursor=pointer]
+            - list [ref=e80]:
+              - listitem [ref=e81]:
+                - link "Manifest overview" [ref=e82] [cursor=pointer]:
+                  - /url: /manifest/
+              - listitem [ref=e83]:
+                - link "Manifest field reference" [ref=e84] [cursor=pointer]:
+                  - /url: /manifest/reference/
+              - listitem [ref=e85]:
+                - link "Permission scopes" [ref=e86] [cursor=pointer]:
+                  - /url: /manifest/permission-scopes/
+              - listitem [ref=e87]:
+                - link "Runtime limits & build constraints" [ref=e88] [cursor=pointer]:
+                  - /url: /manifest/limits/
+        - listitem [ref=e89]:
+          - group [ref=e90]:
+            - generic "Extension Points" [ref=e91] [cursor=pointer]
+            - list [ref=e95]:
+              - listitem [ref=e96]:
+                - link "Extension points" [ref=e97] [cursor=pointer]:
+                  - /url: /extension-points/
+              - listitem [ref=e98]:
+                - link "Event topics" [ref=e99] [cursor=pointer]:
+                  - /url: /extension-points/event-topics/
+    - generic [ref=e101]:
+      - complementary [ref=e102]:
+        - navigation "On this page" [ref=e107]:
+          - heading "On this page" [level=2] [ref=e108]
+          - list [ref=e109]:
+            - listitem [ref=e110]:
+              - link "Overview" [ref=e111] [cursor=pointer]:
+                - /url: "#_top"
+            - listitem [ref=e112]:
+              - link "Install" [ref=e113] [cursor=pointer]:
+                - /url: "#install"
+            - listitem [ref=e114]:
+              - link "Build constraints" [ref=e115] [cursor=pointer]:
+                - /url: "#build-constraints"
+            - listitem [ref=e116]:
+              - link "TypeScript setup" [ref=e117] [cursor=pointer]:
+                - /url: "#typescript-setup"
+              - list [ref=e118]:
+                - listitem [ref=e119]:
+                  - link "Opt-in globals subpath" [ref=e120] [cursor=pointer]:
+                    - /url: "#opt-in-globals-subpath"
+      - main [ref=e122]:
+        - heading "Installation" [level=1] [ref=e125]
+        - generic [ref=e127]:
+          - generic [ref=e128]:
+            - paragraph [ref=e129]:
+              - text: The published SDK baseline is
+              - strong [ref=e130]: 3.0.2
+              - text: . This documentation also covers the
+              - strong [ref=e131]: unreleased 4.0.0 Alpha candidate
+              - text: ; see
+              - link "SDK packages" [ref=e132] [cursor=pointer]:
+                - /url: /getting-started/packages/
+              - text: and
+              - link "Alpha migration guidance" [ref=e133] [cursor=pointer]:
+                - /url: /getting-started/alpha-compatibility/
+              - text: for compatibility differences.
+            - table [ref=e134]:
+              - rowgroup [ref=e135]:
+                - row [ref=e136]:
+                  - columnheader "Package" [ref=e137]
+                  - columnheader "Purpose" [ref=e138]
+                  - columnheader "Runtime" [ref=e139]
+              - rowgroup [ref=e140]:
+                - row [ref=e141]:
+                  - cell [ref=e142]:
+                    - code [ref=e143]: "@appos.space/plugin-types"
+                  - cell "TypeScript definitions for the Plugin API." [ref=e144]
+                  - cell "declaration-only" [ref=e145]
+                - row [ref=e146]:
+                  - cell [ref=e147]:
+                    - code [ref=e148]: "@appos.space/view-builders"
+                  - cell [ref=e149]:
+                    - text: Typed builders for
+                    - code [ref=e150]: ViewDescriptor
+                    - text: —
+                    - code [ref=e151]: vstack()
+                    - text: ","
+                    - code [ref=e152]: section()
+                    - text: ","
+                    - code [ref=e153]: listItem()
+                    - text: ", etc."
+                  - cell "plain object literals (tree-shakeable)" [ref=e154]
+                - row [ref=e155]:
+                  - cell [ref=e156]:
+                    - code [ref=e157]: "@appos.space/plugin-utils"
+                  - cell "Pure utility functions — path conversion, formatting, action routing, debounce." [ref=e158]
+                  - cell "pure functions" [ref=e159]
+            - generic [ref=e160]:
+              - heading "Install" [level=2] [ref=e161]
+              - link "Section titled “Install”" [ref=e162] [cursor=pointer]:
+                - /url: "#install"
+            - figure "Terminal window" [ref=e168]:
+              - code [ref=e173]:
+                - generic [ref=e174]: npm install --save-dev @appos.space/plugin-types esbuild
+                - generic [ref=e176]: npm install @appos.space/view-builders @appos.space/plugin-utils
+              - button "Copy to clipboard" [ref=e179] [cursor=pointer]
+            - paragraph [ref=e181]:
+              - code [ref=e182]: plugin-types
+              - text: is declaration-only (zero runtime, zero bundle impact) and esbuild is only needed at build time, so both belong in
+              - code [ref=e183]: devDependencies
+              - text: . The other two packages ship tiny pure functions that esbuild tree-shakes into your bundle.
+            - generic [ref=e184]:
+              - heading "Build constraints" [level=2] [ref=e185]
+              - link "Section titled “Build constraints”" [ref=e186] [cursor=pointer]:
+                - /url: "#build-constraints"
+            - paragraph [ref=e191]: "AppOS plugins are bundled JavaScript executed in the host’s JavaScriptCore runtime. The host expects:"
+            - list [ref=e192]:
+              - listitem [ref=e193]:
+                - strong [ref=e194]: Format
+                - text: ": IIFE bundle targeting ES2020 ("
+                - code [ref=e195]: esbuild --format=iife --target=es2020
+                - text: )
+              - listitem [ref=e196]:
+                - strong [ref=e197]: Entrypoint
+                - text: ":"
+                - code [ref=e198]: dist/main.js
+                - text: (declared as
+                - code [ref=e199]: entrypoint
+                - text: in
+                - code [ref=e200]: plugin.json
+                - text: )
+              - listitem [ref=e201]:
+                - strong [ref=e202]: No external runtime dependencies
+                - text: — everything must be bundled
+              - listitem [ref=e203]:
+                - strong [ref=e204]: Exports
+                - text: ": your bundle must define both"
+                - code [ref=e205]: globalThis.activate
+                - text: and
+                - code [ref=e206]: globalThis.deactivate
+                - text: — a no-op
+                - code [ref=e207]: deactivate
+                - text: is fine if you have nothing to clean up. (The host currently tolerates a missing
+                - code [ref=e208]: deactivate
+                - text: at runtime, but the published contract in
+                - code [ref=e209]: schemas/constraints.json
+                - text: lists both under
+                - code [ref=e210]: requiredExports
+                - text: ", and validation tooling built on it will flag a bundle that omits one — see"
+                - link "Limits & constraints" [ref=e211] [cursor=pointer]:
+                  - /url: /manifest/limits/
+                - text: .)
+            - paragraph [ref=e212]: "A minimal build script:"
+            - figure "Terminal window" [ref=e214]:
+              - code [ref=e219]:
+                - generic [ref=e220]: npx esbuild src/main.ts --bundle --format=iife --target=es2020 --outfile=dist/main.js
+              - button "Copy to clipboard" [ref=e223] [cursor=pointer]
+            - paragraph [ref=e225]:
+              - code [ref=e226]: npx
+              - text: runs the esbuild binary installed above. Inside a
+              - code [ref=e227]: package.json
+              - code [ref=e228]: "\"scripts\""
+              - text: entry (e.g.
+              - code [ref=e229]: "\"build\": \"esbuild src/main.ts ...\""
+              - text: ), the prefix is unnecessary — npm puts
+              - code [ref=e230]: node_modules/.bin
+              - text: on the PATH for you.
+            - generic [ref=e231]:
+              - heading "TypeScript setup" [level=2] [ref=e232]
+              - link "Section titled “TypeScript setup”" [ref=e233] [cursor=pointer]:
+                - /url: "#typescript-setup"
+            - paragraph [ref=e238]: "Import the types you need:"
+            - figure [ref=e240]:
+              - code [ref=e242]:
+                - generic [ref=e243]: "import type { PluginContext, ViewDescriptor } from \"@appos.space/plugin-types\";"
+              - button "Copy to clipboard" [ref=e246] [cursor=pointer]
+            - paragraph [ref=e248]:
+              - text: The main entry exposes module exports only — importing it declares nothing global, so these types are always imported by name.
+              - code [ref=e249]: import type
+              - text: is erased at compile time, so this adds nothing to your bundle.
+            - generic [ref=e250]:
+              - heading "Opt-in globals subpath" [level=3] [ref=e251]
+              - link "Section titled “Opt-in globals subpath”" [ref=e252] [cursor=pointer]:
+                - /url: "#opt-in-globals-subpath"
+            - paragraph [ref=e257]:
+              - text: "There is ONE opt-in exception:"
+              - code [ref=e258]: "@appos.space/plugin-types/globals"
+              - text: declares the host-injected
+              - code [ref=e259]: URL
+              - text: global (a Foundation-bridged constructor, targeted for host 1.1.0 — typed
+              - code [ref=e260]: URLConstructor | undefined
+              - text: ", so ALWAYS guard before use: older hosts, menu-bar contexts, and a user kill switch can each leave it undefined regardless of"
+              - code [ref=e261]: minHostVersion
+              - text: "). It applies only to compilations that reference it. Opt in from your plugin entry file:"
+            - figure [ref=e263]:
+              - code [ref=e265]:
+                - generic [ref=e267]:
+                  - text: ///
+                  - generic [ref=e268]: <reference
+                  - text: types="@appos.space/plugin-types/globals" />
+                - generic [ref=e271]: const raw = "https://example.com/docs";
+                - generic [ref=e273]: "if (typeof URL === \"function\" && URL.canParse(raw)) {"
+                - generic [ref=e275]: const host = new URL(raw).hostname;
+                - generic [ref=e277]: "}"
+              - button "Copy to clipboard" [ref=e280] [cursor=pointer]
+            - paragraph [ref=e282]:
+              - text: (or add
+              - code [ref=e283]: "\"types\": [\"@appos.space/plugin-types/globals\"]"
+              - text: to your tsconfig’s
+              - code [ref=e284]: compilerOptions
+              - text: .)
+            - paragraph [ref=e285]:
+              - text: Only reference the subpath from plugin-runtime (JavaScriptCore) tsconfigs, and that tsconfig MUST use a DOM-free
+              - code [ref=e286]: lib
+              - text: (e.g.
+              - code [ref=e287]: "\"lib\": [\"ES2020\"]"
+              - text: ). Never reference it from webview code compiled against
+              - code [ref=e288]: lib.dom
+              - text: — the browser already has its own
+              - code [ref=e289]: URL
+              - text: ". Don’t count on the compiler to catch that mistake: the two declarations do conflict, but with"
+              - code [ref=e290]: skipLibCheck
+              - text: enabled (the default in most scaffolds, including
+              - code [ref=e291]: tsc --init
+              - text: ) TypeScript suppresses declaration-file conflicts and silently merges the interfaces instead — browser-only members like
+              - code [ref=e292]: searchParams
+              - text: ", mutable accessors, and unguarded"
+              - code [ref=e293]: new URL(...)
+              - text: can then type-check even though the JSC runtime has the narrower optional contract. The DOM-free
+              - code [ref=e294]: lib
+              - text: is the only reliable isolation. The subpath’s docblock documents the runtime’s Foundation-vs-WHATWG divergences and the v1 subset (
+              - code [ref=e295]: url.searchParams
+              - text: is absent and throws at runtime — parse
+              - code [ref=e296]: url.search
+              - text: manually).
+            - paragraph [ref=e297]:
+              - text: "Next:"
+              - link "write your first plugin" [ref=e298] [cursor=pointer]:
+                - /url: /getting-started/first-plugin/
+              - text: .
+          - generic [ref=e299]:
+            - link "Edit page" [ref=e301] [cursor=pointer]:
+              - /url: https://github.com/appos/plugin-sdk/edit/main/docs-site/src/content/docs/getting-started/installation.md
+            - link "Next Your first plugin" [ref=e305] [cursor=pointer]:
+              - /url: /getting-started/first-plugin/

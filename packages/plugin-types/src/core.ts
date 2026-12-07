@@ -480,7 +480,7 @@ export interface OAuthProviderDeclaration {
   /** OAuth scopes to request during authorization. */
   scopes: string[];
   /** Human-readable reason shown in the permission consent dialog. */
-  reason?: string;
+  reason: string;
 }
 
 // ============================================================================

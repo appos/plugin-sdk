@@ -1929,8 +1929,8 @@ export interface MenuBarUpdateOptions {
 export interface MenuBarRenderContext {
   /** Plugin ID of the owning plugin. */
   pluginId: string;
-  /** Updates the popover UI with a ViewDescriptor. */
-  setContent(descriptor: ViewDescriptor): void;
+  /** Updates the popover UI with a ViewDescriptor and optional action callback. */
+  setContent(descriptor: ViewDescriptor, action?: (action: string) => void | Promise<void>): void;
   /** Dismisses the popover. */
   close(): void;
   /** Scoped cache API (omitted if plugin lacks `cache` permission). */
@@ -1944,8 +1944,8 @@ export interface MenubarAPI {
   update(options: MenuBarUpdateOptions): Promise<true>;
   /** Sets badge overlay count (0 clears). */
   setBadge(count: number): Promise<true>;
-  /** Stores a view descriptor for the popover content. */
-  setContent(descriptor: ViewDescriptor): Promise<true>;
+  /** Stores a view descriptor and optional action callback for the popover content. */
+  setContent(descriptor: ViewDescriptor, action?: (action: string) => void | Promise<void>): Promise<true>;
   /** Removes the NSStatusItem. */
   remove(): Promise<true>;
 }

@@ -16,7 +16,7 @@ and
 [`schemas/constraints.json`](https://github.com/appos/plugin-sdk/blob/main/schemas/constraints.json).
 The host-side ground truth is `PermissionScope.allKnown` in the AppOS host repo.
 
-**135 canonical scopes** are recognized, plus the dynamic
+**137 canonical scopes** are recognized, plus the dynamic
 `oauth.<provider>` family and 5 legacy aliases.
 
 ## Canonical scopes
@@ -152,10 +152,12 @@ The host-side ground truth is `PermissionScope.allKnown` in the AppOS host repo.
 ### Entity / Field Registry — fn-93
 
 - `entities.type.register`
+- `entities.types.contribute`
 - `entities.read`
 - `entities.write`
 - `entities.field.attach.own`
 - `entities.field.attach.shared`
+- `entities.field.read`
 - `entities.computedField.provide`
 
 ### Execution / Approval Ledger — fn-94

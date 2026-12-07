@@ -40,7 +40,7 @@ the bundle root at install time — see
 | `description` | string | no | Brief description — Max length: 256 |
 | `license` | string | no | SPDX license identifier (e.g. MIT, Apache-2.0) |
 | `activation` | object | no |  |
-| `permissions` | array | no | Required permission scopes. Each entry is a scope string (135 canonical scopes + legacy aliases + dynamic oauth.<provider>) or a {scope, reason} object. |
+| `permissions` | array | no | Required permission scopes. Each entry is a scope string (137 canonical scopes + legacy aliases + dynamic oauth.<provider>) or a {scope, reason} object. |
 | `shellCommands` | array of string | no | Allowed shell command names for shell.execute |
 | `shellDeniedPatterns` | array of string | no | Glob patterns denied from shell CWD |
 | `networkDomains` | array of string | no | Allowed outbound domains for network.fetch |

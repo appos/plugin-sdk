@@ -17,7 +17,7 @@ zero runtime, zero bundle impact.
   `commands` / `fileOps` / `ui` / `shell` / … plus the core-plugin tier
   `store` / `vault` / `actions` / `scheduler` / `resources` / `entities` /
   `notifications` / `llm` / …)
-- **Permissions** — all 135 canonical permission scopes plus legacy aliases
+- **Permissions** — all 137 canonical permission scopes plus legacy aliases
 - **Colors / Fonts / Icons** — design tokens matching the host app
 
 ```bash

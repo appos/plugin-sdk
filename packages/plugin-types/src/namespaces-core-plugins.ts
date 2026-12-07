@@ -505,16 +505,37 @@ export interface ActionDefinition {
   [key: string]: AnyJSONValue | undefined;
 }
 
+/** Final action invocation state returned in an `ActionReceipt`. */
+export type ActionOutcome =
+  | { kind: "succeeded" }
+  | { kind: "failed"; error: string }
+  | { kind: "cancelled" }
+  | { kind: "rejected" }
+  | { kind: "timedOut" };
+
+/** Lightweight artifact emitted by an action handler. */
+export interface ActionArtifact {
+  kind: "file" | "url" | "entity" | "text" | "json";
+  value: string;
+  title?: string;
+}
+
 /** Receipt persisted for every action invocation (fn-89 pipeline). */
 export interface ActionReceipt {
   /** Receipt id. */
   receiptId: string;
   /** Qualified action id. */
   actionId: string;
-  /** Invocation outcome. */
-  outcome: string;
-  /** Additional receipt fields. */
-  [key: string]: AnyJSONValue | undefined;
+  /** Invocation source. */
+  source: InvocationSource;
+  /** Structured invocation result. */
+  result: ActionOutcome;
+  /** Artifacts emitted by the handler. */
+  artifacts?: ActionArtifact[];
+  /** ISO-8601 timestamp set just before handler dispatch. */
+  startedAt: string;
+  /** ISO-8601 timestamp set after the handler returns or throws. */
+  completedAt: string;
 }
 
 /**
@@ -567,7 +588,7 @@ export interface ActionsAPI {
    * Invokes an action through the full pipeline.
    * [actions.invoke; source "agent" additionally requires actions.invoke.agent]
    */
-  invoke(id: string, input: AnyJSONValue, source?: string): Promise<ActionReceipt>;
+  invoke(id: string, input: AnyJSONValue, source?: InvocationSource): Promise<ActionReceipt>;
   /** Lists merged executable + manifest-declared actions. [actions.list] */
   all(): Promise<ActionDefinition[]>;
   /** Unregisters by handle token. [actions.register] */
@@ -1119,6 +1140,25 @@ export interface WebhookHTTPResponse {
 }
 
 /**
+ * Native webhook listener snapshot. Endpoint fields are usable only when
+ * `state === "bound"`. `requestedPort` is `0` when the host requested an
+ * operating-system-assigned ephemeral port.
+ */
+export interface WebhookListenerStatus {
+  state: "stopped" | "starting" | "bound" | "failed";
+  /** Opaque listener lifetime identity, or `null` before first start. */
+  incarnation: string | null;
+  /** Desired local port setting. */
+  requestedPort: number;
+  /** Always `"127.0.0.1"` when bound, otherwise `null`. */
+  address: string | null;
+  /** Actual assigned port when bound, otherwise `null`. */
+  port: number | null;
+  /** Sanitized failure category for `state === "failed"`, otherwise `null`. */
+  failureCategory: string | null;
+}
+
+/**
  * Bidirectional HTTPS webhook surface (fn-99/fn-118). Engine-direct ingress
  * (NOT routed through the fn-89 Invoker). There is NO `replay` on the JS
  * bridge — replay is admin-only (AD-FN99-05).
@@ -1144,6 +1184,8 @@ export interface WebhookAPI {
   enqueue(request: AnyJSONValue): Promise<string>;
   /** Current tunnel status/public URL (never null). [webhook.tunnel.read, fn-118] */
   currentPublicURL(): Promise<AnyJSONValue>;
+  /** Current activation-owned loopback listener status. [webhook.tunnel.read, fn-230] */
+  currentListenerStatus(): Promise<WebhookListenerStatus>;
   /** Delivery log rows for an owned/granted route. [webhook.log.read] */
   deliveries(routeHandleId: string, limit?: number): Promise<AnyJSONValue[]>;
 }

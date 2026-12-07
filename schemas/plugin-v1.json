@@ -174,10 +174,12 @@
                   "tokens.provider.register",
                   "context.compose",
                   "entities.type.register",
+                  "entities.types.contribute",
                   "entities.read",
                   "entities.write",
                   "entities.field.attach.own",
                   "entities.field.attach.shared",
+                  "entities.field.read",
                   "entities.computedField.provide",
                   "ledger.read.own",
                   "ledger.read.shared",
@@ -333,10 +335,12 @@
                       "tokens.provider.register",
                       "context.compose",
                       "entities.type.register",
+                      "entities.types.contribute",
                       "entities.read",
                       "entities.write",
                       "entities.field.attach.own",
                       "entities.field.attach.shared",
+                      "entities.field.read",
                       "entities.computedField.provide",
                       "ledger.read.own",
                       "ledger.read.shared",
@@ -405,7 +409,7 @@
           }
         ]
       },
-      "description": "Required permission scopes. Each entry is a scope string (135 canonical scopes + legacy aliases + dynamic oauth.<provider>) or a {scope, reason} object."
+      "description": "Required permission scopes. Each entry is a scope string (137 canonical scopes + legacy aliases + dynamic oauth.<provider>) or a {scope, reason} object."
     },
     "shellCommands": {
       "type": "array",

@@ -9,7 +9,7 @@ The SDK is published as three npm packages:
 
 | Package | Purpose | Runtime |
 |---------|---------|---------|
-| `@appos.space/plugin-types` | TypeScript definitions for the full Plugin API (43 namespaces, 135 canonical permission scopes). | declaration-only |
+| `@appos.space/plugin-types` | TypeScript definitions for the full Plugin API (43 namespaces, 137 canonical permission scopes). | declaration-only |
 | `@appos.space/view-builders` | Typed builders for `ViewDescriptor` — `vstack()`, `section()`, `listItem()`, etc. | plain object literals (tree-shakeable) |
 | `@appos.space/plugin-utils` | Pure utility functions — path conversion, formatting, action routing, debounce. | pure functions |
 

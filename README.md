@@ -7,7 +7,7 @@ ergonomic, zero runtime overhead where it matters.
 
 | Package | Purpose | Runtime |
 |---------|---------|---------|
-| [`@appos.space/plugin-types`](./packages/plugin-types) | TypeScript definitions for the full Plugin API (43 namespaces, 135 canonical permission scopes). | declaration-only |
+| [`@appos.space/plugin-types`](./packages/plugin-types) | TypeScript definitions for the full Plugin API (43 namespaces, 137 canonical permission scopes). | declaration-only |
 | [`@appos.space/view-builders`](./packages/view-builders) | Typed builders for `ViewDescriptor` — `vstack()`, `section()`, `listItem()`, etc. | plain object literals (tree-shakeable) |
 | [`@appos.space/plugin-utils`](./packages/plugin-utils) | Pure utility functions — path conversion, formatting, action routing, debounce. | pure functions |
 
